@@ -14,12 +14,16 @@ struct SettingsCard: View {
             group("Dhikr reminder") {
                 Segments(options: [(30, "30m"), (60, "1h"), (120, "2h"), (0, "Off")], selected: store.saved.reminderMinutes) { ui.setReminder($0) }
             }
+            group("Dhikr numbers") {
+                Segments(options: [(false, "١٢٣"), (true, "123")], selected: store.saved.plainDigits ?? false) { v in store.update { $0.plainDigits = v } }
+            }
             Toggle(isOn: Binding(get: { store.saved.sound }, set: { v in store.update { $0.sound = v } })) {
                 Text("Sounds").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading)
             }
             .toggleStyle(SoftSwitch())
             Rectangle().fill(Theme.hairline).frame(height: 1)
             VStack(spacing: 2) {
+                row(store.saved.counter == true ? "Hide floating counter" : "Show floating counter", "pin") { close(); ui.toggleCounter() }
                 row("Show a dhikr now", "sparkles") { close(); ui.showDhikr() }
                 row("Hide window", "eye.slash") { close(); ui.hide() }
                 row("Quit Wird", "power") { NSApp.terminate(nil) }

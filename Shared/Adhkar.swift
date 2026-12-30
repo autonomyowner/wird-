@@ -12,6 +12,9 @@ struct Dhikr: Equatable {
 /// Shown whenever a new task is about to be added.
 let tawakkul = Dhikr(text: "حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ", source: "التوبة ١٢٩")
 
+/// The one on the floating counter.
+let istighfar = Dhikr(text: "أَسْتَغْفِرُ اللَّهَ", source: "رواه مسلم")
+
 /// To add your own, add a line here and rebuild.
 let adhkar: [Dhikr] = [
     Dhikr(text: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", source: "متفق عليه"),
@@ -20,6 +23,8 @@ let adhkar: [Dhikr] = [
     Dhikr(text: "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ", source: "رواه مسلم"),
     Dhikr(text: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", source: "متفق عليه"),
     Dhikr(text: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", source: "رواه البخاري"),
+    istighfar,
+    Dhikr(text: "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ", source: "رواه الترمذي"),
     Dhikr(text: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", source: "الصلاة على النبي ﷺ"),
     tawakkul,
     Dhikr(text: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", source: "طه ٢٥–٢٦"),

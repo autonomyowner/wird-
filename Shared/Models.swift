@@ -30,6 +30,10 @@ struct Saved: Codable, Equatable {
     var preset = 25
     // Optional, so files saved before it existed still open.
     var look: String?
+    /// Show dhikr counts as 123 instead of ١٢٣.
+    var plainDigits: Bool?
+    /// True while the floating counter is on.
+    var counter: Bool?
     /// The session under way, so the widget can show the same clock. Cleared when the app quits.
     var session: Session?
 }
@@ -64,6 +68,8 @@ enum Day {
 
 extension Saved {
     var theme: Look { look.flatMap(Look.init) ?? .light }
+    /// A dhikr count in the digits chosen in settings.
+    func number(_ n: Int) -> String { Format.number(n, arabic: plainDigits != true) }
     var open: [TaskItem] { tasks.filter { $0.doneAt == nil } }
     func log(_ d: Date) -> DayLog { days[Day.key(d)] ?? DayLog() }
 

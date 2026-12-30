@@ -43,6 +43,13 @@ enum Theme {
     static let leaf = Color(light: Color(hex: 0x3A7411), dark: Color(hex: 0xC6F24E))
     static let red = Color(light: Color(hex: 0xC62A2F), dark: Color(hex: 0xE5484D))
 
+    /// The history squares, from no dhikr to the most. They get stronger against the background in both themes.
+    static let heat = [Color(light: Color(hex: 0xE6ECE7), dark: Color(hex: 0x1C1F20)),
+                       Color(light: Color(hex: 0xD3F285), dark: Color(hex: 0x17452C)),
+                       Color(light: Color(hex: 0x97D65C), dark: Color(hex: 0x2B7D4C)),
+                       Color(light: Color(hex: 0x4BA567), dark: Color(hex: 0x6CC265)),
+                       Color(light: Color(hex: 0x1F6B3F), dark: Color(hex: 0xC6F24E))]
+
     // Surfaces that sit on the gradient.
     static let glass = Color(light: Color(hex: 0xFFFFFF, 0.70), dark: Color(hex: 0xFFFFFF, 0.14))
     static let track = Color(light: Color(hex: 0xFFFFFF, 0.45), dark: Color(hex: 0xFFFFFF, 0.08))
@@ -147,12 +154,15 @@ enum Format {
         let m = Int(seconds / 60)
         return m < 60 ? "\(m)m" : m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h \(m % 60)m"
     }
-    private static let arabic: NumberFormatter = {
+    private static func grouped(_ locale: String) -> NumberFormatter {
         let f = NumberFormatter()
-        f.locale = Locale(identifier: "ar@numbers=arab")
+        f.locale = Locale(identifier: locale)
+        f.numberStyle = .decimal
         return f
-    }()
-    static func arabicDigits(_ n: Int) -> String { arabic.string(from: n as NSNumber) ?? "\(n)" }
+    }
+    private static let arabic = grouped("ar@numbers=arab"), plain = grouped("en_US")
+    /// 25,000 or ٢٥٬٠٠٠.
+    static func number(_ n: Int, arabic useArabic: Bool) -> String { (useArabic ? arabic : plain).string(from: n as NSNumber) ?? "\(n)" }
 }
 
 private struct Clickable: ViewModifier {

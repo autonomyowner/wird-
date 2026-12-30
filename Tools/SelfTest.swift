@@ -243,8 +243,12 @@ enum SelfTest {
             await click(w, 242, 187)
             await expect(store.saved.reminderMinutes == 120, "\(name) dhikr reminder can be changed")
             await click(w, 182, 187)
+            await click(w, 270, 259)
+            await expect(store.saved.plainDigits == true && store.saved.number(25000) == "25,000", "\(name) numbers can be 123")
+            await click(w, 150, 259)
+            await expect(store.saved.plainDigits == false && store.saved.number(25000) == "٢٥٬٠٠٠", "\(name) numbers can be ١٢٣")
             let sound = store.saved.sound
-            await click(w, 310, 231)
+            await click(w, 310, 302)
             await expect(store.saved.sound != sound, "\(name) sound switch works")
             await click(w, 40, 600)
             await expect(!app.ui.settingsOpen, "\(name) clicking outside closes settings")
@@ -269,12 +273,39 @@ enum SelfTest {
             let said = store.todayLog.dhikr
             await click(w, 200, 298)
             await expect(store.todayLog.dhikr == said + 1, "\(name) dhikr card counts")
+            let top = w.frame.maxY
+            await click(w, 60, 665)
+            await wait(0.5)
+            await expect(app.ui.historyOpen && w.frame.height > RootView.size.height, "\(name) 2027 opens the history")
+            shot(w, "41-history-\(look.rawValue)")
+            await click(w, 60, 665)
+            await wait(0.6)
+            await expect(!app.ui.historyOpen && w.frame.height == RootView.size.height && abs(w.frame.maxY - top) < 1, "\(name) 2027 closes it and the window goes back")
             await click(w, 120, 620, text: true)
             await expect(app.ui.composing, "\(name) add box opens the tawakkul card")
             await click(w, 200, 557)
             await expect(store.todayLog.dhikr == said + 2, "\(name) tawakkul card counts")
             await click(w, 180, 470)
             await expect(!app.ui.composing, "\(name) clicking away closes it")
+            await click(w, 332, 33)
+            await wait(0.3)
+            await click(w, 200, 362)
+            await expect(app.counter.window?.isVisible == true && !app.ui.settingsOpen, "\(name) settings show the floating counter")
+            if let c = app.counter.window {
+                check(c.level > .normal && !c.isKeyWindow, "\(name) the counter floats without taking focus")
+                let n = store.todayLog.dhikr
+                for _ in 0..<5 { await click(c, 60, 28) }
+                await click(c, 150, 28)
+                await expect(store.todayLog.dhikr == n + 6, "\(name) clicking anywhere on the counter counts")
+                shot(c, "42-counter-\(look.rawValue)")
+                store.update { $0.days[Day.key(Date())]?.dhikr = 25000; $0.plainDigits = true }
+                await wait(0.4)
+                shot(c, "43-counter-big-\(look.rawValue)")
+                store.update { $0.days[Day.key(Date())]?.dhikr = n + 6; $0.plainDigits = false }
+                check(Store().saved.counter == true && Store().todayLog.dhikr == n + 6, "\(name) the counter and its count are remembered")
+                app.ui.toggleCounter()
+                await expect(!c.isVisible, "\(name) the counter can be hidden")
+            }
             store.add("Click me")
             await wait(0.5)
             await click(w, 321, 415)
@@ -288,6 +319,39 @@ enum SelfTest {
             await expect(store.look == other, "\(name) theme button switches")
             await wait(0.3)
         }
+    }
+
+    static func testHistory(_ app: AppDelegate) async {
+        let store = app.store, w = app.window!, kept = store.saved.days, cal = Day.calendar
+        func day(_ y: Int, _ m: Int, _ d: Int) -> Date { cal.date(from: DateComponents(year: y, month: m, day: d, hour: 12))! }
+        let now = day(2026, 12, 30) // a Wednesday
+        let days = ["2026-12-30": DayLog(dhikr: 25000), "2026-12-29": DayLog(dhikr: 100), "2026-12-01": DayLog(dhikr: 30), "2026-11-30": DayLog(dhikr: 10), "2026-01-02": DayLog(dhikr: 5)]
+        let g = HistoryGrid(days: days, today: now, weeks: 17, page: 0, firstWeekday: 1)
+        let last = g.columns.last!
+        check(g.columns.count == 17 && last[3].isToday && last[3].count == 25000 && last[3].level == 4 && last[2].count == 100, "history puts today in the last week")
+        check(last[4].isFuture && !last[2].isFuture, "days to come are left out")
+        check(g.hasEarlier && !HistoryGrid(days: days, today: now, weeks: 17, page: 3, firstWeekday: 1).hasEarlier, "history goes back only as far as there is dhikr")
+        let older = HistoryGrid(days: days, today: now, weeks: 17, page: 1, firstWeekday: 1)
+        check(cal.dateComponents([.day], from: older.columns.last![6].date, to: g.columns[0][0].date).day == 1, "pages follow on without a gap")
+        check([0, 5, 10, 30, 100, 25000].map { HistoryGrid.level($0, in: [5, 10, 30, 100, 25000]) } == [0, 1, 2, 3, 4, 4], "more dhikr means a stronger colour")
+
+        store.update { s in
+            s.days = [:]
+            for i in 0..<150 where i % 9 != 4 {
+                s.days[Day.key(cal.date(byAdding: .day, value: -i, to: Date())!)] = DayLog(dhikr: i == 0 ? 25000 : (i * 7919) % 3000 + 20)
+            }
+        }
+        app.ui.toggleHistory()
+        await wait(0.8)
+        shot(w, "50-history")
+        store.update { $0.plainDigits = true }
+        app.ui.setLook(.dark)
+        await wait(0.6)
+        shot(w, "51-history-dark")
+        app.ui.setLook(.light)
+        app.ui.toggleHistory()
+        store.update { $0.days = kept }
+        await wait(0.6)
     }
 
     static func run(_ app: AppDelegate) {
@@ -397,6 +461,7 @@ enum SelfTest {
                   && !Dhikr.pool(hour: 13).contains { $0.when != .any }, "morning and evening adhkar stay in their time")
             await testDark(app)
             await testWidgets(app)
+            await testHistory(app)
             for d in adhkar {
                 let h = NSHostingView(rootView: DhikrText(dhikr: d, size: 19 * 0.7).frame(width: 240)).fittingSize.height
                 check(h <= 62, "fits the card (\(Int(h))pt): \(d.source)")

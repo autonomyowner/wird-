@@ -9,6 +9,11 @@ final class UIState: ObservableObject {
     @Published var settingsOpen = false
     /// True while a new task is being written, which is when the tawakkul card shows.
     @Published var composing = false
+    @Published var historyOpen = false
+    /// How much taller the window is while the history is open.
+    @Published var extraHeight: CGFloat = 0
+    var toggleHistory: () -> Void = {}
+    var toggleCounter: () -> Void = {}
     var hide: () -> Void = {}
     var stopTyping: () -> Void = {}
     var showDhikr: () -> Void = {}
@@ -51,7 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let swipe = SwipeController()
     lazy var timer = FocusTimer(store: store)
     lazy var dhikr = DhikrModel(store: store)
-    lazy var popup = PopupController(model: dhikr)
+    lazy var popup = PopupController(model: dhikr, store: store)
+
+    lazy var counter = CounterController(store: store)
 
     private(set) var window: MiniWindow!
     private var status: NSStatusItem!
@@ -74,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         takeWidgetActions()
         WidgetBridge.listen { [weak self] in self?.takeWidgetActions() }
         show()
+        counter.refresh()
         #if SELFTEST
         SelfTest.run(self)
         #endif
@@ -142,6 +150,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store.update { $0.look = look.rawValue }
             window.appearance = look.appearance
             popup.window?.appearance = look.appearance
+            counter.window?.appearance = look.appearance
+        }
+        ui.toggleHistory = { [unowned self] in toggleHistory() }
+        ui.toggleCounter = { [unowned self] in
+            store.update { $0.counter = $0.counter != true }
+            counter.refresh()
         }
         ui.showDhikr = { [unowned self] in popup.show() }
         ui.setReminder = { [unowned self] m in store.update { $0.reminderMinutes = m }; scheduleDhikr() }
@@ -214,22 +228,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             if ui.settingsOpen { withAnimation(Theme.spring) { self.ui.settingsOpen = false } } else { hide() }
         }
-        window.contentView = MiniHost(rootView: RootView()
+        let host = MiniHost(rootView: RootView()
             .environmentObject(store).environmentObject(timer).environmentObject(dhikr)
             .environmentObject(swipe).environmentObject(ui))
+        host.sizingOptions = [] // toggleHistory sets the window's height
+        window.contentView = host
         window.center()
         #if SELFTEST // out of sight, and out of reach of the real mouse
         window.setFrameOrigin(NSPoint(x: -4000, y: 100))
         #else
         window.setFrameAutosaveName("WirdMain")
+        // The saved frame is taller if the app quit with the history open.
+        setHeight(RootView.size.height)
         #endif
+    }
+
+    /// Resizes from the bottom, so the top stays where it is.
+    private func setHeight(_ h: CGFloat) {
+        let f = window.frame
+        if f.height != h { window.setFrame(NSRect(x: f.minX, y: f.maxY - h, width: f.width, height: h), display: true) }
+    }
+
+    /// How far the window moved up to fit the history on screen, and where that left it.
+    private var lift: (by: CGFloat, y: CGFloat)?
+
+    private var historyMoving = false
+
+    private func toggleHistory() {
+        guard !historyMoving else { return }
+        historyMoving = true
+        let motion = Animation.smooth(duration: 0.32)
+        var slide: CGFloat = 0
+        if ui.historyOpen {
+            withAnimation(motion) { ui.historyOpen = false; ui.extraHeight = 0 }
+            // Go back down, unless the window has been dragged somewhere else since.
+            if let lift, abs(window.frame.minY - lift.y) < 1 { slide = -lift.by }
+            lift = nil
+        } else {
+            let area = (window.screen ?? NSScreen.main)?.visibleFrame
+            // On a short screen the task list gives up the rest of the room.
+            let extra = min(HistoryCard.height + 12, max(0, (area?.height ?? .infinity) - RootView.size.height - 8))
+            setHeight(RootView.size.height + extra)
+            withAnimation(motion) { ui.historyOpen = true; ui.extraHeight = extra }
+            if let area, window.frame.minY < area.minY + 4 {
+                slide = area.minY + 4 - window.frame.minY
+                lift = (slide, area.minY + 4)
+            }
+        }
+        // Resizing while the window still slides would leave it in the wrong place, so wait for both to end.
+        let ends = DispatchGroup()
+        ends.enter()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { ends.leave() }
+        if slide != 0 {
+            ends.enter()
+            NSAnimationContext.runAnimationGroup({ c in
+                c.duration = 0.32
+                c.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                window.animator().setFrame(window.frame.offsetBy(dx: 0, dy: slide), display: true)
+            }, completionHandler: { ends.leave() })
+        }
+        ends.notify(queue: .main) { [self] in
+            if !ui.historyOpen { setHeight(RootView.size.height) }
+            window.invalidateShadow()
+            historyMoving = false
+        }
     }
 
     func show(under button: NSView? = nil) {
         if let button, let bar = button.window, let area = bar.screen?.visibleFrame {
             let f = bar.convertToScreen(button.convert(button.bounds, to: nil))
             let x = min(max(f.midX - RootView.size.width / 2, area.minX + 8), area.maxX - RootView.size.width - 8)
-            window.setFrameOrigin(NSPoint(x: x, y: max(area.minY + 4, area.maxY - RootView.size.height - 6)))
+            window.setFrameOrigin(NSPoint(x: x, y: max(area.minY + 4, area.maxY - window.frame.height - 6)))
         }
         let end = window.frame, opening = !window.isVisible
         if opening {

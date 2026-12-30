@@ -152,7 +152,7 @@ struct TasksWidgetView: View {
             }
             list(p, 5).frame(maxHeight: .infinity, alignment: .top)
             HStack(spacing: 12) {
-                CountButton(p: p, count: entry.saved.log(entry.date).dhikr, size: 36)
+                CountButton(p: p, saved: entry.saved, date: entry.date, size: 36)
                 Text(entry.dhikr.text).font(.system(size: 15, weight: .medium)).lineLimit(2).minimumScaleFactor(0.7)
                     .multilineTextAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -208,13 +208,15 @@ struct TasksWidgetView: View {
 
 struct CountButton: View {
     let p: Palette
-    let count: Int
+    let saved: Saved
+    let date: Date
     var size: CGFloat = 40
+    private var count: Int { saved.log(date).dhikr }
     var body: some View {
         Button(intent: CountDhikr()) {
             Group {
                 if count == 0 { Image(systemName: "hand.tap.fill").font(.system(size: size * 0.38)) }
-                else { Text(Format.arabicDigits(count)).font(.system(size: size * 0.4, weight: .semibold)).minimumScaleFactor(0.5).padding(3) }
+                else { Text(saved.number(count)).lineLimit(1).font(.system(size: size * 0.4, weight: .semibold)).minimumScaleFactor(0.5).padding(3) }
             }
             .foregroundStyle(Theme.onLime)
             .frame(width: size, height: size)
@@ -239,7 +241,7 @@ struct DhikrWidgetView: View {
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 HStack {
-                    CountButton(p: p, count: entry.saved.log(entry.date).dhikr, size: family == .systemSmall ? 34 : 38)
+                    CountButton(p: p, saved: entry.saved, date: entry.date, size: family == .systemSmall ? 34 : 38)
                     Spacer()
                     Text(entry.dhikr.source).font(.system(size: 11)).foregroundStyle(p(Theme.mutedOnMesh))
                         .lineLimit(2).multilineTextAlignment(.trailing)

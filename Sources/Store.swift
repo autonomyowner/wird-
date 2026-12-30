@@ -29,9 +29,13 @@ final class Store: ObservableObject {
     }
 
     func save() {
+        write()
+        refreshWidgets()
+    }
+
+    private func write() {
         do { try JSONEncoder().encode(saved).write(to: file, options: .atomic) }
         catch { NSLog("Wird could not save: \(error)") }
-        refreshWidgets()
     }
 
     private var shownInWidgets: Saved?
@@ -129,7 +133,18 @@ final class Store: ObservableObject {
         if let i = saved.tasks.firstIndex(where: { $0.id == id }) { saved.tasks[i].seconds += seconds }
     }
     func addSession() { update { $0.days[Self.key(Date()), default: DayLog()].sessions += 1 } }
-    func addDhikr() { update { $0.countDhikr(at: Date()) } }
+    private var dhikrToken = 0
+    /// Saves every count at once, but redraws the widgets only after a pause. macOS limits how often
+    /// widgets may redraw, and counting fast would use that up.
+    func addDhikr() {
+        saved.countDhikr(at: Date())
+        write()
+        dhikrToken += 1
+        let token = dhikrToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            if let self, self.dhikrToken == token { self.refreshWidgets() }
+        }
+    }
 
     var todayLog: DayLog { saved.days[Self.key(today)] ?? DayLog() }
     var year: Int { max(2027, Self.calendar.component(.year, from: today)) }

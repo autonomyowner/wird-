@@ -21,11 +21,12 @@ struct RootView: View {
             DhikrCard()
             TaskSection()
             YearStrip()
+            if ui.historyOpen { HistoryCard().transition(.opacity.combined(with: .clickThrough)) }
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 14)
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width, height: Self.size.height + ui.extraHeight)
         .overlay {
             // Always here, so it stops catching clicks the moment settings close instead of after fading out.
             Color.black.opacity(ui.settingsOpen ? 0.18 : 0)
@@ -43,6 +44,8 @@ struct RootView: View {
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Theme.hairline))
         .foregroundStyle(Theme.ink)
+        // The window is briefly taller than this while the history opens and closes.
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -211,6 +214,7 @@ struct DhikrText: View {
 
 struct DhikrCounter: View {
     @EnvironmentObject var model: DhikrModel
+    @EnvironmentObject var store: Store
     var body: some View {
         ZStack {
             Circle().fill(Theme.lime.opacity(model.count == 0 ? 0.28 : 1))
@@ -223,8 +227,9 @@ struct DhikrCounter: View {
                 Image(systemName: "hand.tap.fill").font(.system(size: 16)).foregroundStyle(Theme.leaf)
                     .transition(.scale.combined(with: .opacity))
             } else {
-                Text(Format.arabicDigits(model.count))
+                Text(store.saved.number(model.count))
                     .font(.system(size: 17, weight: .semibold))
+                    .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 5)
                     .foregroundStyle(Theme.onLime)
                     .contentTransition(.numericText())
             }
@@ -235,6 +240,7 @@ struct DhikrCounter: View {
 
 struct DhikrCard: View {
     @EnvironmentObject var model: DhikrModel
+    @EnvironmentObject var store: Store
 
     var body: some View {
         Button { withAnimation(Theme.spring) { model.say() } } label: {
@@ -260,7 +266,7 @@ struct DhikrCard: View {
     }
 
     private var sourceLine: String {
-        model.current.target.map { "\(model.current.source) · \(Format.arabicDigits($0)) مرة" } ?? model.current.source
+        model.current.target.map { "\(model.current.source) · \(store.saved.number($0)) مرة" } ?? model.current.source
     }
 }
 
@@ -587,13 +593,27 @@ struct AddBar: View {
 
 // MARK: - Year
 
+/// Click it to open the dhikr history underneath.
 struct YearStrip: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject var ui: UIState
 
     var body: some View {
+        Button { ui.toggleHistory() } label: { strip }
+            .buttonStyle(PressStyle(scale: 0.98))
+            .help(ui.historyOpen ? "Hide your dhikr history" : "Show your dhikr history")
+            .accessibilityLabel("Dhikr history")
+            .accessibilityValue(ui.historyOpen ? "Open" : "Closed")
+    }
+
+    @ViewBuilder private var strip: some View {
         let months = store.months, top = max(months.max() ?? 0, 3600)
         HStack(alignment: .center, spacing: 10) {
-            Text(String(store.year)).font(.system(size: 13, weight: .semibold))
+            HStack(spacing: 5) {
+                Text(String(store.year)).font(.system(size: 13, weight: .semibold))
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
+                    .rotationEffect(.degrees(ui.historyOpen ? 180 : 0))
+            }
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(0..<12, id: \.self) { i in
                     Capsule().fill(months[i] > 0 ? Theme.green : Theme.ink.opacity(0.12))
@@ -601,7 +621,6 @@ struct YearStrip: View {
                 }
             }
             .frame(height: 16, alignment: months.contains { $0 > 0 } ? .bottom : .center)
-            .help("Focus hours for each month of \(String(store.year))")
             .accessibilityHidden(true)
             Spacer(minLength: 0)
             Text(summary).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)

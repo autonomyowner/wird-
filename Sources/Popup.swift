@@ -87,11 +87,12 @@ final class PopupController {
     var look: () -> Look = { .light }
     let state = PopupState()
     private let model: DhikrModel
+    private let store: Store
     private var panel: NSPanel?
     private var token = 0
     var window: NSWindow? { panel }
 
-    init(model: DhikrModel) { self.model = model }
+    init(model: DhikrModel, store: Store) { self.model = model; self.store = store }
 
     func show(title: String? = nil, task: TaskItem? = nil) {
         if task == nil { model.next() }
@@ -104,7 +105,7 @@ final class PopupController {
         let host = MiniHost(rootView: PopupView(
             dismiss: { [weak self] in self?.dismiss() },
             act: { [weak self] a, id in self?.dismiss(); self?.onTask(a, id) })
-            .environmentObject(state).environmentObject(model))
+            .environmentObject(state).environmentObject(model).environmentObject(store))
         let size = host.fittingSize
         let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
                         backing: .buffered, defer: false)

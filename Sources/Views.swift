@@ -1,33 +1,5 @@
 import SwiftUI
 
-/// Dibaw's four tiles, used as the clock: each quarter of a session fills one tile.
-struct Tiles: View {
-    var progress: Double
-    var size: CGFloat
-    private let colors = [Theme.lime, Theme.green, Theme.green, Theme.lime]
-
-    var body: some View {
-        let gap = size * 0.13, side = (size - gap) / 2
-        VStack(spacing: gap) {
-            ForEach(0..<2, id: \.self) { row in
-                HStack(spacing: gap) {
-                    ForEach(0..<2, id: \.self) { col in tile(row * 2 + col, side) }
-                }
-            }
-        }
-        .frame(width: size, height: size)
-    }
-
-    private func tile(_ i: Int, _ side: CGFloat) -> some View {
-        let fill = min(1, max(0, progress * 4 - Double(i)))
-        let shape = RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
-        return shape.fill(Theme.emptyTile)
-            .overlay(alignment: .bottom) { Rectangle().fill(colors[i]).frame(height: side * fill) }
-            .clipShape(shape)
-            .frame(width: side, height: side)
-    }
-}
-
 /// Lets the borderless window be dragged by its header and timer card.
 struct DragHandle: NSViewRepresentable {
     final class Handle: NSView {
@@ -40,7 +12,7 @@ struct DragHandle: NSViewRepresentable {
 
 struct RootView: View {
     static let size = CGSize(width: 364, height: 690)
-    @EnvironmentObject var store: Store
+    @EnvironmentObject var ui: UIState
 
     var body: some View {
         VStack(spacing: 12) {
@@ -54,7 +26,20 @@ struct RootView: View {
         .padding(.top, 12)
         .padding(.bottom, 14)
         .frame(width: Self.size.width, height: Self.size.height)
-        .background(Theme.background.onTapGesture { NSApp.keyWindow?.makeFirstResponder(nil) })
+        .overlay {
+            // Always here, so it stops catching clicks the moment settings close instead of after fading out.
+            Color.black.opacity(ui.settingsOpen ? 0.18 : 0)
+                .contentShape(Rectangle())
+                .onTapGesture { withAnimation(Theme.spring) { ui.settingsOpen = false } }
+                .allowsHitTesting(ui.settingsOpen)
+        }
+        .overlay(alignment: .topTrailing) {
+            if ui.settingsOpen {
+                SettingsCard().padding(.top, 58).padding(.trailing, 16)
+                    .transition(.scale(scale: 0.85, anchor: .topTrailing).combined(with: .opacity).combined(with: .clickThrough))
+            }
+        }
+        .background(Theme.background.onTapGesture { ui.stopTyping() })
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Theme.hairline))
         .foregroundStyle(Theme.ink)
@@ -90,24 +75,9 @@ struct Header: View {
             .help(store.saved.pinned ? "Stop keeping on top" : "Keep on top of other windows")
             .accessibilityLabel("Keep on top")
 
-            Menu {
-                Picker("Dhikr reminder", selection: Binding(get: { store.saved.reminderMinutes }, set: { ui.setReminder($0) })) {
-                    Text("Every 30 minutes").tag(30)
-                    Text("Every hour").tag(60)
-                    Text("Every 2 hours").tag(120)
-                    Text("Off").tag(0)
-                }
-                Picker("Appearance", selection: Binding(get: { store.look }, set: { ui.setLook($0) })) {
-                    ForEach(Look.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
-                Button("Show a dhikr now") { ui.showDhikr() }
-                Toggle("Sound when a session ends", isOn: Binding(get: { store.saved.sound }, set: { v in store.update { $0.sound = v } }))
-                Divider()
-                Button("Hide window") { ui.hide() }
-                Button("Quit Wird") { NSApp.terminate(nil) }
-            } label: { icon("ellipsis", on: false) }
-            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-            .fixedSize()
+            Button { withAnimation(Theme.spring) { ui.settingsOpen.toggle() } } label: { icon("ellipsis", on: ui.settingsOpen) }
+            .buttonStyle(PressStyle())
+            .help("Settings")
             .accessibilityLabel("Settings")
         }
         .padding(.leading, 6).padding(.top, 2)
@@ -342,7 +312,7 @@ struct TaskSection: View {
             .background(GeometryReader { g in
                 Color.clear.onChange(of: g.frame(in: .global), initial: true) { _, f in swipe.listFrame = f }
             })
-            if ui.composing { TawakkulCard().transition(.move(edge: .bottom).combined(with: .opacity).combined(with: .scale(scale: 0.96))) }
+            if ui.composing { TawakkulCard().transition(.move(edge: .bottom).combined(with: .opacity).combined(with: .clickThrough).combined(with: .scale(scale: 0.96))) }
             AddBar()
         }
     }

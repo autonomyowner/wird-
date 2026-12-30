@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// Compiled only into the test build (-DSELFTEST). Drives the real app and writes screenshots to WIRD_SHOTS.
 @MainActor
@@ -141,9 +142,166 @@ enum SelfTest {
         check(brightness(w, 6, 345) > 0.9, "light mode comes back")
     }
 
+    static func widget(_ entry: WirdEntry, _ family: WidgetFamily, dhikr: Bool = false, _ name: String) async {
+        let size = family == .systemSmall ? CGSize(width: 164, height: 164) : family == .systemMedium ? CGSize(width: 344, height: 164) : CGSize(width: 344, height: 344)
+        let view = Group {
+            if dhikr { DhikrWidgetView(entry: entry, family: family) } else { TasksWidgetView(entry: entry, family: family) }
+        }
+        .padding(16).frame(width: size.width, height: size.height)
+        .background(WidgetBackdrop(look: entry.saved.theme))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.appearance = NSAppearance(named: .aqua)
+        w.contentView = NSHostingView(rootView: view)
+        w.orderFront(nil)
+        await wait(0.25)
+        shot(w, name)
+        w.close()
+    }
+
+    static func testWidgets(_ app: AppDelegate) async {
+        let store = app.store, timer = app.timer
+        for t in store.visible { store.delete(t.id) }
+        for t in ["Post on Instagram", "Gym", "مراجعة موقع الفندق"] { store.add(t) }
+        store.add("Call the travel agency", time: TaskTime(planned: 45, due: Date().addingTimeInterval(5400)))
+        let id = store.visible[0].id
+        check(WidgetBridge.snapshot().open.count == 4, "widget reads the same tasks as the app")
+        await widget(WirdEntry(date: Date(), saved: WidgetBridge.snapshot()), .systemSmall, "30-w-small-idle")
+
+        timer.start(task: id)
+        timer.tick(now: Date().addingTimeInterval(16 * 60))
+        timer.pause(); timer.start()
+        let running = WidgetBridge.snapshot()
+        check(abs((running.session?.progress(at: Date()) ?? 0) - 16.0 / 45) < 0.01, "widget knows how far the session is")
+        check(abs((running.session?.end.timeIntervalSinceNow ?? 0) - 29 * 60) < 2, "widget counts down to the right moment")
+        for (f, n) in [(WidgetFamily.systemSmall, "small"), (.systemMedium, "medium"), (.systemLarge, "large")] {
+            await widget(WirdEntry(date: Date(), saved: running), f, "31-w-\(n)")
+        }
+        var dark = running; dark.look = "dark"
+        await widget(WirdEntry(date: Date(), saved: dark), .systemMedium, "32-w-medium-dark")
+        await widget(WirdEntry(date: Date(), saved: dark), .systemLarge, "32-w-large-dark")
+        await widget(WirdEntry(date: Date(), saved: running), .systemSmall, dhikr: true, "33-w-dhikr-small")
+        await widget(WirdEntry(date: Date(), saved: dark), .systemMedium, dhikr: true, "33-w-dhikr-medium-dark")
+
+        let before = store.todayLog
+        _ = try? await CompleteTask(id).perform()
+        _ = try? await CountDhikr().perform()
+        check(!WidgetBridge.snapshot().open.contains { $0.id == id }, "a ticked task leaves the widget at once")
+        await wait(0.5)
+        app.takeWidgetActions()
+        check(store.task(id)?.doneAt != nil && store.todayLog.done == before.done + 1, "the app records a task ticked on the widget")
+        check(store.todayLog.dhikr == before.dhikr + 1, "the app records dhikr counted on the widget")
+        check(WidgetBridge.pending().isEmpty && WidgetBridge.snapshot().log(Date()).dhikr == store.todayLog.dhikr, "nothing is counted twice")
+        timer.finish()
+        check(WidgetBridge.snapshot().session == nil, "the widget clears when a session ends")
+        let link = URL(string: "wird://start?task=\(store.visible[0].id.uuidString)")!
+        app.application(NSApp, open: [link])
+        check(timer.phase == .running && timer.taskID == store.visible[0].id, "play on the widget starts the task")
+        timer.finish()
+        let hour = Date(timeIntervalSinceReferenceDate: 820_000_800)
+        check(Dhikr.hourly(hour) == Dhikr.hourly(hour.addingTimeInterval(3500)) && Dhikr.hourly(hour) != Dhikr.hourly(hour.addingTimeInterval(3600)), "the dhikr changes once an hour")
+    }
+
+    /// Presses and releases the mouse at a point measured from the window's top left, as a person would.
+    private static var clicks = 0
+    static func click(_ w: NSWindow, _ x: CGFloat, _ y: CGFloat, text: Bool = false) async {
+        let p = NSPoint(x: x, y: w.contentView!.bounds.height - y)
+        clicks += 1
+        func event(_ type: NSEvent.EventType) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: w.windowNumber, context: nil, eventNumber: clicks, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)!
+        }
+        // A text box waits inside the press until it sees the release, so queue that first.
+        if text { NSApp.postEvent(event(.leftMouseUp), atStart: false) }
+        w.sendEvent(event(.leftMouseDown))
+        await wait(0.06)
+        if !text { w.sendEvent(event(.leftMouseUp)) }
+        await wait(0.3)
+    }
+
+    /// Clicks every fixed control with the mouse, in both themes.
+    /// Like check, but gives a busy Mac up to two seconds to catch up.
+    static func expect(_ ok: @autoclosure () -> Bool, _ what: String) async {
+        let start = Date()
+        while !ok(), Date().timeIntervalSince(start) < 2 { await wait(0.05) }
+        let late = Date().timeIntervalSince(start)
+        check(ok(), what + (late > 0.1 ? String(format: " (took %.1fs more)", late) : ""))
+    }
+
+    static func testClicks(_ app: AppDelegate) async {
+        let w = app.window!, store = app.store, timer = app.timer
+        for (look, other) in [(Look.light, Look.dark), (.dark, .light)] {
+            let name = "[\(look.rawValue)]"
+            check(store.look == look, "\(name) theme is on")
+            await click(w, 332, 33)
+            await expect(app.ui.settingsOpen, "\(name) three dots open settings")
+            await wait(0.3)
+            shot(w, "40-settings-\(look.rawValue)")
+            await click(w, 242, 187)
+            await expect(store.saved.reminderMinutes == 120, "\(name) dhikr reminder can be changed")
+            await click(w, 182, 187)
+            let sound = store.saved.sound
+            await click(w, 310, 231)
+            await expect(store.saved.sound != sound, "\(name) sound switch works")
+            await click(w, 40, 600)
+            await expect(!app.ui.settingsOpen, "\(name) clicking outside closes settings")
+            await click(w, 292, 33)
+            await expect(store.saved.pinned, "\(name) pin works")
+            await click(w, 292, 33)
+            await click(w, 57, 199)
+            await expect(store.saved.preset == 15, "\(name) 15 minutes works")
+            await click(w, 97, 199)
+            await click(w, 295, 199)
+            await expect(timer.phase == .running, "\(name) Start works")
+            await click(w, 332, 33)
+            await wait(2.5)
+            app.chores()
+            await wait(0.3)
+            await expect(app.ui.settingsOpen, "\(name) settings stay open while the timer runs")
+            await click(w, 40, 600)
+            await click(w, 292, 124)
+            await expect(timer.phase == .paused, "\(name) tapping the tiles pauses")
+            await click(w, 70, 199)
+            await expect(timer.phase == .idle, "\(name) Finish works")
+            let said = store.todayLog.dhikr
+            await click(w, 200, 298)
+            await expect(store.todayLog.dhikr == said + 1, "\(name) dhikr card counts")
+            await click(w, 120, 620, text: true)
+            await expect(app.ui.composing, "\(name) add box opens the tawakkul card")
+            await click(w, 200, 557)
+            await expect(store.todayLog.dhikr == said + 2, "\(name) tawakkul card counts")
+            await click(w, 180, 470)
+            await expect(!app.ui.composing, "\(name) clicking away closes it")
+            store.add("Click me")
+            await wait(0.5)
+            await click(w, 321, 415)
+            await expect(timer.phase == .running && timer.taskID == store.visible[0].id, "\(name) play on a task works")
+            timer.finish()
+            await click(w, 42, 415)
+            await expect(store.openCount == 0, "\(name) checkbox works")
+            store.update { $0.tasks = [] }
+            await wait(0.3)
+            await click(w, 252, 33)
+            await expect(store.look == other, "\(name) theme button switches")
+            await wait(0.3)
+        }
+    }
+
     static func run(_ app: AppDelegate) {
+        setvbuf(stdout, nil, _IOLBF, 0)
         Task { @MainActor in
+            // Real clicks need the window to themselves, so they run as their own part.
+            if ProcessInfo.processInfo.environment["WIRD_PART"] == "clicks" {
+                await testClicks(app)
+                print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
+                fflush(stdout)
+                exit(failures == 0 ? 0 : 1)
+            }
             app.window.ignoresMouseEvents = true // the real pointer must not steer the test
+            app.store.update { $0.sound = false }
             let store = app.store, swipe = app.swipe, timer = app.timer
             await wait(0.7)
             shot(app.window, "1-empty")
@@ -235,9 +393,10 @@ enum SelfTest {
             store.save()
             let again = Store()
             check(again.saved.tasks == store.saved.tasks && again.saved.days == store.saved.days, "everything survives a restart")
-            check(DhikrModel.pool(hour: 7).contains { $0.when == .morning } && !DhikrModel.pool(hour: 7).contains { $0.when == .evening }
-                  && !DhikrModel.pool(hour: 13).contains { $0.when != .any }, "morning and evening adhkar stay in their time")
+            check(Dhikr.pool(hour: 7).contains { $0.when == .morning } && !Dhikr.pool(hour: 7).contains { $0.when == .evening }
+                  && !Dhikr.pool(hour: 13).contains { $0.when != .any }, "morning and evening adhkar stay in their time")
             await testDark(app)
+            await testWidgets(app)
             for d in adhkar {
                 let h = NSHostingView(rootView: DhikrText(dhikr: d, size: 19 * 0.7).frame(width: 240)).fittingSize.height
                 check(h <= 62, "fits the card (\(Int(h))pt): \(d.source)")

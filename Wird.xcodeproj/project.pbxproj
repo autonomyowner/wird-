@@ -1,0 +1,39 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A10000000000000000000000 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1;}; buildConfigurationList = A10000120000000000000000; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A10000010000000000000000; preferredProjectObjectVersion = 77; productRefGroup = A10000020000000000000000; projectDirPath = ""; projectRoot = ""; targets = (A10000030000000000000000, A10000040000000000000000);};
+		A10000010000000000000000 = {isa = PBXGroup; children = (A10000070000000000000000, A10000080000000000000000, A10000090000000000000000, A100000A0000000000000000, A10000020000000000000000); sourceTree = "<group>";};
+		A10000020000000000000000 = {isa = PBXGroup; children = (A10000050000000000000000, A10000060000000000000000); name = Products; sourceTree = "<group>";};
+		A10000070000000000000000 = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources; sourceTree = "<group>";};
+		A10000080000000000000000 = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>";};
+		A10000090000000000000000 = {isa = PBXFileSystemSynchronizedRootGroup; path = Widget; sourceTree = "<group>";};
+		A100000A0000000000000000 = {isa = PBXFileSystemSynchronizedRootGroup; path = Config; sourceTree = "<group>";};
+		A10000050000000000000000 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Wird.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		A10000060000000000000000 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WirdWidget.appex; sourceTree = BUILT_PRODUCTS_DIR;};
+		A100001D0000000000000000 = {isa = PBXBuildFile; fileRef = A10000060000000000000000; settings = {ATTRIBUTES = (RemoveHeadersOnCopy);};};
+		A100000B0000000000000000 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		A100000C0000000000000000 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		A100000D0000000000000000 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		A100000F0000000000000000 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		A10000100000000000000000 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		A10000110000000000000000 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		A100000E0000000000000000 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A100001D0000000000000000); name = "Embed Widget"; runOnlyForDeploymentPostprocessing = 0;};
+		A100001C0000000000000000 = {isa = PBXContainerItemProxy; containerPortal = A10000000000000000000000; proxyType = 1; remoteGlobalIDString = A10000040000000000000000; remoteInfo = WirdWidget;};
+		A100001B0000000000000000 = {isa = PBXTargetDependency; target = A10000040000000000000000; targetProxy = A100001C0000000000000000;};
+		A10000030000000000000000 = {isa = PBXNativeTarget; buildConfigurationList = A10000150000000000000000; buildPhases = (A100000B0000000000000000, A100000C0000000000000000, A100000D0000000000000000, A100000E0000000000000000); buildRules = (); dependencies = (A100001B0000000000000000); fileSystemSynchronizedGroups = (A10000070000000000000000, A10000080000000000000000); name = Wird; productName = Wird; productReference = A10000050000000000000000; productType = "com.apple.product-type.application";};
+		A10000040000000000000000 = {isa = PBXNativeTarget; buildConfigurationList = A10000180000000000000000; buildPhases = (A100000F0000000000000000, A10000100000000000000000, A10000110000000000000000); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A10000090000000000000000, A10000080000000000000000); name = WirdWidget; productName = WirdWidget; productReference = A10000060000000000000000; productType = "com.apple.product-type.app-extension";};
+		A10000130000000000000000 = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; MARKETING_VERSION = 0.2; CURRENT_PROJECT_VERSION = 2; CODE_SIGN_STYLE = Manual; CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES; ALWAYS_SEARCH_USER_PATHS = NO; ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = dwarf;}; name = Debug;};
+		A10000140000000000000000 = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; MARKETING_VERSION = 0.2; CURRENT_PROJECT_VERSION = 2; CODE_SIGN_STYLE = Manual; CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES; ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_COMPILATION_MODE = wholemodule;}; name = Release;};
+		A10000160000000000000000 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = Wird; PRODUCT_BUNDLE_IDENTIFIER = com.dibaw.wird; INFOPLIST_FILE = "Config/App-Info.plist"; LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";}; name = Debug;};
+		A10000170000000000000000 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = Wird; PRODUCT_BUNDLE_IDENTIFIER = com.dibaw.wird; INFOPLIST_FILE = "Config/App-Info.plist"; LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";}; name = Release;};
+		A10000190000000000000000 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = WirdWidget; PRODUCT_BUNDLE_IDENTIFIER = com.dibaw.wird.widget; INFOPLIST_FILE = "Config/Widget-Info.plist"; CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements; APPLICATION_EXTENSION_API_ONLY = YES; SKIP_INSTALL = YES; LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";}; name = Debug;};
+		A100001A0000000000000000 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = WirdWidget; PRODUCT_BUNDLE_IDENTIFIER = com.dibaw.wird.widget; INFOPLIST_FILE = "Config/Widget-Info.plist"; CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements; APPLICATION_EXTENSION_API_ONLY = YES; SKIP_INSTALL = YES; LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";}; name = Release;};
+		A10000120000000000000000 = {isa = XCConfigurationList; buildConfigurations = (A10000130000000000000000, A10000140000000000000000); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		A10000150000000000000000 = {isa = XCConfigurationList; buildConfigurations = (A10000160000000000000000, A10000170000000000000000); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		A10000180000000000000000 = {isa = XCConfigurationList; buildConfigurations = (A10000190000000000000000, A100001A0000000000000000); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+	};
+	rootObject = A10000000000000000000000;
+}

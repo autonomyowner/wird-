@@ -32,18 +32,8 @@ let adhkar: [Dhikr] = [
     Dhikr(text: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", source: "أذكار الصباح والمساء · أبو داود", target: 3, when: .morningAndEvening),
 ]
 
-@MainActor
-final class DhikrModel: ObservableObject {
-    @Published private(set) var current: Dhikr
-    @Published private(set) var count = 0
-    private let store: Store
-
-    init(store: Store) {
-        self.store = store
-        current = Self.pool().randomElement()!
-    }
-
-    static func pool(hour: Int = Calendar.current.component(.hour, from: Date())) -> [Dhikr] {
+extension Dhikr {
+    static func pool(hour: Int) -> [Dhikr] {
         let morning = (4..<11).contains(hour), evening = (15..<22).contains(hour)
         return adhkar.filter {
             switch $0.when {
@@ -55,15 +45,9 @@ final class DhikrModel: ObservableObject {
         }
     }
 
-    func next() {
-        current = Self.pool().filter { $0 != current }.randomElement() ?? current
-        count = 0
-    }
-
-    func say() {
-        if let t = current.target, count >= t { return next() }
-        count += 1
-        store.addDhikr()
-        if count == current.target { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+    /// The widget's dhikr for a given hour. The same hour always gives the same one, so redrawing never swaps it.
+    static func hourly(_ d: Date) -> Dhikr {
+        let list = pool(hour: Calendar.current.component(.hour, from: d))
+        return list[Int(d.timeIntervalSinceReferenceDate / 3600) * 7 % list.count]
     }
 }

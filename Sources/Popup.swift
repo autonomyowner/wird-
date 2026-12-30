@@ -74,6 +74,7 @@ struct PopupSurface: ViewModifier {
             .background(MeshBackground())
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.hairline))
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: Theme.shadow.opacity(0.22), radius: 16, y: 8)
     }
 }
@@ -100,7 +101,7 @@ final class PopupController {
         state.hovering = false
         panel?.orderOut(nil)
 
-        let host = NSHostingView(rootView: PopupView(
+        let host = MiniHost(rootView: PopupView(
             dismiss: { [weak self] in self?.dismiss() },
             act: { [weak self] a, id in self?.dismiss(); self?.onTask(a, id) })
             .environmentObject(state).environmentObject(model))

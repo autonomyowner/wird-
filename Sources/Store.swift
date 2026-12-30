@@ -1,36 +1,5 @@
 import SwiftUI
-
-struct TaskItem: Codable, Identifiable, Equatable {
-    var id = UUID()
-    var title: String
-    var seconds: Double = 0
-    var createdAt = Date()
-    var doneAt: Date?
-    // Optional, so lists saved before these existed still open.
-    var planned: Int?
-    var due: Date?
-    var reminded: Bool?
-
-    var time: TaskTime { TaskTime(planned: planned, due: due) }
-}
-
-struct DayLog: Codable, Equatable {
-    var focus: Double = 0
-    var done = 0
-    var dhikr = 0
-    var sessions = 0
-}
-
-struct Saved: Codable {
-    var tasks: [TaskItem] = []
-    var days: [String: DayLog] = [:]
-    var reminderMinutes = 60
-    var sound = true
-    var pinned = false
-    var preset = 25
-    // Optional, so files saved before it existed still open.
-    var look: String?
-}
+import WidgetKit
 
 @MainActor
 final class Store: ObservableObject {
@@ -40,25 +9,19 @@ final class Store: ObservableObject {
 
     private let file: URL
     private var undoToken = 0
-    nonisolated static let calendar = Calendar(identifier: .gregorian)
-    private static let keyFormat: DateFormatter = {
-        let f = DateFormatter()
-        f.calendar = calendar
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-    static func key(_ d: Date) -> String { keyFormat.string(from: d) }
+    nonisolated static let calendar = Day.calendar
+    static func key(_ d: Date) -> String { Day.key(d) }
 
     init() {
         let fm = FileManager.default
-        let dir = ProcessInfo.processInfo.environment["WIRD_DATA_DIR"].map { URL(fileURLWithPath: $0) }
-            ?? fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Wird")
+        let dir = WidgetBridge.folder
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        file = dir.appendingPathComponent("data.json")
+        file = WidgetBridge.dataFile
         guard let data = try? Data(contentsOf: file) else { return }
         do {
             saved = try JSONDecoder().decode(Saved.self, from: data)
+            // Nothing is running yet, whatever the file says after a crash.
+            saved.session = nil
         } catch {
             // Keep an unreadable file instead of overwriting the user's history.
             try? fm.moveItem(at: file, to: dir.appendingPathComponent("data-unreadable-\(Int(Date().timeIntervalSince1970)).json"))
@@ -68,11 +31,29 @@ final class Store: ObservableObject {
     func save() {
         do { try JSONEncoder().encode(saved).write(to: file, options: .atomic) }
         catch { NSLog("Wird could not save: \(error)") }
+        refreshWidgets()
     }
+
+    private var shownInWidgets: Saved?
+
+    /// Asks macOS to redraw the widgets, but only when something they show has changed.
+    private func refreshWidgets() {
+        var now = saved
+        // Time ticks up constantly while a session runs, and the widget counts that by itself.
+        if now.session != nil, now.session?.pausedAt == nil {
+            for i in now.tasks.indices { now.tasks[i].seconds = 0 }
+            for k in now.days.keys { now.days[k]?.focus = 0 }
+        }
+        guard now != shownInWidgets else { return }
+        shownInWidgets = now
+        if !WidgetBridge.isTest { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    func setSession(_ s: Session?) { if saved.session != s { update { $0.session = s } } }
 
     func update(_ change: (inout Saved) -> Void) { change(&saved); save() }
 
-    var look: Look { saved.look.flatMap(Look.init) ?? .light }
+    var look: Look { saved.theme }
 
     // MARK: Tasks
 
@@ -118,8 +99,7 @@ final class Store: ObservableObject {
                 let count = s.days[k]?.done ?? 0
                 s.days[k]?.done = max(0, count - 1)
             } else {
-                s.tasks[i].doneAt = Date()
-                s.days[Self.key(Date()), default: DayLog()].done += 1
+                s.complete(id, at: Date())
             }
         }
     }
@@ -149,7 +129,7 @@ final class Store: ObservableObject {
         if let i = saved.tasks.firstIndex(where: { $0.id == id }) { saved.tasks[i].seconds += seconds }
     }
     func addSession() { update { $0.days[Self.key(Date()), default: DayLog()].sessions += 1 } }
-    func addDhikr() { update { $0.days[Self.key(Date()), default: DayLog()].dhikr += 1 } }
+    func addDhikr() { update { $0.countDhikr(at: Date()) } }
 
     var todayLog: DayLog { saved.days[Self.key(today)] ?? DayLog() }
     var year: Int { max(2027, Self.calendar.component(.year, from: today)) }

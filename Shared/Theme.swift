@@ -69,6 +69,8 @@ struct MeshBackground: View {
                 if scheme == .dark { dark(g.size) } else { light(g.size) }
             }
         }
+        // The glows reach far past the card. Clipping hides that but would still let them swallow clicks.
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder private func light(_ s: CGSize) -> some View {
@@ -151,4 +153,14 @@ enum Format {
         return f
     }()
     static func arabicDigits(_ n: Int) -> String { arabic.string(from: n as NSNumber) ?? "\(n)" }
+}
+
+private struct Clickable: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View { content.allowsHitTesting(on) }
+}
+
+extension AnyTransition {
+    /// A view on its way out stops catching clicks at once, so whatever is under it works straight away.
+    static var clickThrough: AnyTransition { .modifier(active: Clickable(on: false), identity: Clickable(on: true)) }
 }

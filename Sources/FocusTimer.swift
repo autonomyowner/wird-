@@ -45,7 +45,7 @@ final class FocusTimer: ObservableObject {
             planned = plan
             taskID = id
         }
-        guard phase != .running else { return }
+        guard phase != .running else { return share() }
         phase = .running
         last = Date()
         // Keeps macOS from napping the app while a session runs; the Mac can still sleep.
@@ -53,6 +53,13 @@ final class FocusTimer: ObservableObject {
         let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
         RunLoop.main.add(t, forMode: .common)
         ticker = t
+        share()
+    }
+
+    /// Tells the widget what the clock is doing.
+    private func share() {
+        store.setSession(phase == .idle ? nil : Session(taskID: taskID, start: Date().addingTimeInterval(-elapsed), length: length,
+                                                        pausedAt: phase == .paused ? elapsed : nil))
     }
 
     /// Seconds left of the task's planned time, or nil if it has none left or no plan.
@@ -69,6 +76,7 @@ final class FocusTimer: ObservableObject {
         flush()
         guard taskID == id, let left = remaining(id) else { return }
         planned = elapsed + left
+        share()
     }
 
     func pause() {
@@ -77,6 +85,7 @@ final class FocusTimer: ObservableObject {
         guard phase == .running else { return }
         halt()
         phase = .paused
+        share()
     }
 
     func finish() {
@@ -86,7 +95,7 @@ final class FocusTimer: ObservableObject {
     }
 
     /// Stops crediting a task that was completed or deleted, without stopping the clock.
-    func release(_ id: UUID) { if taskID == id { flush(); taskID = nil } }
+    func release(_ id: UUID) { if taskID == id { flush(); taskID = nil; share() } }
 
     func tick(now: Date = Date()) {
         guard phase == .running else { return }
@@ -118,5 +127,5 @@ final class FocusTimer: ObservableObject {
         store.save()
     }
 
-    private func reset() { halt(); phase = .idle; elapsed = 0; taskID = nil; planned = nil }
+    private func reset() { halt(); phase = .idle; elapsed = 0; taskID = nil; planned = nil; share() }
 }

@@ -12,13 +12,16 @@ A small Mac app that keeps your tasks, your focus time and your adhkar in one wi
 - **Adhkar.** A card in Arabic that you tap to count. One also slides in every 30 minutes, hour or two hours, or never. Morning and evening adhkar only show at their times.
 - **Tawakkul.** When you go to add a task, حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ appears first.
 - **Your year.** A strip at the bottom shows your focus hours for each month, starting with 2027.
+- **Widgets.** Tasks and timer in three sizes, and an hourly dhikr in two. Tick off a task, start it or count a dhikr right from the widget.
 - **Light and dark.** Switch with the sun or moon button, or have it match your Mac from the ··· menu.
 
 Everything is saved on your Mac, in `~/Library/Application Support/Wird`. There's no account, and the app never goes online.
 
+<img src="docs/widgets.png" width="750" alt="The Wird widgets in light and dark mode">
+
 ## Install
 
-You need macOS 14 or later and Xcode or its command line tools (`xcode-select --install`).
+You need macOS 14 or later and Xcode.
 
 ```sh
 git clone https://github.com/autonomyowner/wird-.git
@@ -28,6 +31,8 @@ open Wird.app
 ```
 
 To keep it, drag `Wird.app` into Applications. Reminders only appear while Wird is open.
+
+To add a widget, open Wird once, right-click the desktop, choose **Edit Widgets** and search for Wird.
 
 ## Shortcuts
 
@@ -44,14 +49,16 @@ It's written in Swift and SwiftUI with no other dependencies.
 
 | File | What's in it |
 | --- | --- |
-| `Sources/Adhkar.swift` | The adhkar and their sources. Add a line to add your own. |
-| `Sources/Theme.swift` | Colours and animation |
+| `Shared/Adhkar.swift` | The adhkar and their sources. Add a line to add your own. |
+| `Shared/Theme.swift` | Colours and animation |
 | `Sources/Views.swift` | The main window |
-| `Sources/TaskTime.swift` | Task times and the reminder card |
+| `Sources/TimeEditor.swift` | The time picker and the reminder card |
 | `Sources/Popup.swift` | The cards that slide in |
 | `Sources/Swipe.swift` | Swipe gestures |
 | `Sources/FocusTimer.swift` | The timer |
 | `Sources/Store.swift` | Saving and progress |
+| `Shared/WidgetBridge.swift` | How the app and widgets share data |
+| `Widget/` | The widgets |
 
 Run `./test.sh` to check swiping, timing, reminders and saving. It uses temporary data, so your own list isn't touched.
 

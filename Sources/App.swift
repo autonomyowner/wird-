@@ -6,9 +6,11 @@ import Carbon.HIToolbox
 @MainActor
 final class UIState: ObservableObject {
     @Published var focusRequest = 0
+    @Published var settingsOpen = false
     /// True while a new task is being written, which is when the tawakkul card shows.
     @Published var composing = false
     var hide: () -> Void = {}
+    var stopTyping: () -> Void = {}
     var showDhikr: () -> Void = {}
     var setLook: (Look) -> Void = { _ in }
     var setReminder: (Int) -> Void = { _ in }
@@ -16,11 +18,30 @@ final class UIState: ObservableObject {
     var setTime: (UUID, TaskTime) -> Void = { _, _ in }
 }
 
+/// Buttons react to the first click even when another app is in front. Normally macOS spends that click
+/// on waking the window, which feels like the button is broken.
+final class MiniHost<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 final class MiniWindow: NSPanel {
     var onCancel: () -> Void = {}
+    /// Told where each press lands, measured from the top left.
+    var onPress: (CGPoint) -> Void = { _ in }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
     override func cancelOperation(_ sender: Any?) { onCancel() }
+
+    // The task list is a system scroll view that ignores MiniHost's setting, so a click that arrives
+    // while another app is in front is treated as if this window were already active.
+    private var clicking = false
+    override var isKeyWindow: Bool { clicking || super.isKeyWindow }
+    override func sendEvent(_ event: NSEvent) {
+        clicking = event.type == .leftMouseDown
+        if clicking, let h = contentView?.bounds.height { onPress(CGPoint(x: event.locationInWindow.x, y: h - event.locationInWindow.y)) }
+        super.sendEvent(event)
+        clicking = false
+    }
 }
 
 @MainActor
@@ -50,6 +71,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.timer.pause() }
         }
+        takeWidgetActions()
+        WidgetBridge.listen { [weak self] in self?.takeWidgetActions() }
         show()
         #if SELFTEST
         SelfTest.run(self)
@@ -57,7 +80,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { show(); return false }
-    func applicationWillTerminate(_ note: Notification) { timer.pause(); store.save() }
+    func applicationWillTerminate(_ note: Notification) { timer.finish(); store.save() }
+
+    /// Links from the widgets: wird://open, wird://new and wird://start?task=<id>.
+    func application(_ app: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "wird" {
+            switch url.host {
+            case "new": newTask()
+            case "start":
+                show()
+                let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "task" }?.value
+                if let task = store.task(id.flatMap(UUID.init)), task.doneAt == nil {
+                    withAnimation(Theme.spring) { timer.start(task: task.id) }
+                }
+            default: show()
+            }
+        }
+    }
+
+    /// Carries out what was tapped on a widget, including while the app was closed.
+    func takeWidgetActions() {
+        for (file, action) in WidgetBridge.pending() {
+            if action.kind == .complete, let id = action.task { timer.release(id) }
+            withAnimation(Theme.spring) { store.update { $0.apply(action) } }
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
 
     // MARK: Wiring
 
@@ -82,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .done: if task.doneAt == nil { complete(id) }
             }
         }
+        ui.stopTyping = { [unowned self] in window.makeFirstResponder(nil) }
         ui.hide = { [unowned self] in hide() }
         popup.look = { [unowned self] in store.look }
         ui.setLook = { [unowned self] look in
@@ -129,6 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func chores(now: Date = Date()) {
         store.refreshDay()
+        takeWidgetActions()
         if timer.phase == .running { store.save() }
         // One card at a time: anything else that's due waits for the next round.
         guard !popup.state.shown else { return }
@@ -155,12 +205,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isReleasedWhenClosed = false
         window.title = "Wird"
         window.appearance = store.look.appearance
-        window.onCancel = { [weak self] in self?.hide() }
-        window.contentView = NSHostingView(rootView: RootView()
+        // Empty space in the list can't take a tap itself, so watch for it here to put the tawakkul card away.
+        window.onPress = { [weak self] p in
+            guard let self, ui.composing, !ui.settingsOpen, swipe.listFrame.contains(p), swipe.row(at: p) == nil else { return }
+            ui.stopTyping()
+        }
+        window.onCancel = { [weak self] in
+            guard let self else { return }
+            if ui.settingsOpen { withAnimation(Theme.spring) { self.ui.settingsOpen = false } } else { hide() }
+        }
+        window.contentView = MiniHost(rootView: RootView()
             .environmentObject(store).environmentObject(timer).environmentObject(dhikr)
             .environmentObject(swipe).environmentObject(ui))
         window.center()
+        #if SELFTEST // out of sight, and out of reach of the real mouse
+        window.setFrameOrigin(NSPoint(x: -4000, y: 100))
+        #else
         window.setFrameAutosaveName("WirdMain")
+        #endif
     }
 
     func show(under button: NSView? = nil) {
@@ -174,7 +236,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.alphaValue = 0
             window.setFrameOrigin(NSPoint(x: end.minX, y: end.minY + 12))
         }
+        #if !SELFTEST // tests must not take focus from whatever you are doing
         NSApp.activate(ignoringOtherApps: true)
+        #endif
         window.makeKeyAndOrderFront(nil)
         // Opening the app is not the same as starting a task, so leave the text box alone.
         if opening { window.makeFirstResponder(nil) }

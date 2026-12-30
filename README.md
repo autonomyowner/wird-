@@ -1,0 +1,57 @@
+# Wird · وِرد
+
+A small Mac app that keeps your tasks, your focus time and your adhkar in one window.
+
+<img src="docs/wird.png" width="364" alt="The Wird window: a focus timer, a dhikr card and a task list">
+
+## What it does
+
+- **Focus timer.** Four tiles fill up as the session goes on. Pick 15, 25 or 45 minutes, or leave it open. The time left also shows in the menu bar.
+- **Tasks.** Add them in English or Arabic, then press play to log time to one. Swipe left to delete (with undo) and right to complete, using the trackpad or the mouse.
+- **Times and reminders.** Give a task a length, a time of day, or both. When it's due, it slides in at the corner with Start, Done and In 10 min.
+- **Adhkar.** A card in Arabic that you tap to count. One also slides in every 30 minutes, hour or two hours, or never. Morning and evening adhkar only show at their times.
+- **Tawakkul.** When you go to add a task, حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ appears first.
+- **Your year.** A strip at the bottom shows your focus hours for each month, starting with 2027.
+
+Everything is saved on your Mac, in `~/Library/Application Support/Wird`. There's no account, and the app never goes online.
+
+## Install
+
+You need macOS 14 or later and Xcode or its command line tools (`xcode-select --install`).
+
+```sh
+git clone https://github.com/autonomyowner/wird-.git
+cd wird-
+./build.sh
+open Wird.app
+```
+
+To keep it, drag `Wird.app` into Applications. Reminders only appear while Wird is open.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| Control + Option + T | Open Wird from any app, ready for a new task |
+| Command + N | New task |
+| Command + Return | Start or pause the timer |
+| Command + W or Esc | Hide the window |
+
+## Change it
+
+It's written in Swift and SwiftUI with no other dependencies.
+
+| File | What's in it |
+| --- | --- |
+| `Sources/Adhkar.swift` | The adhkar and their sources. Add a line to add your own. |
+| `Sources/Theme.swift` | Colours and animation |
+| `Sources/Views.swift` | The main window |
+| `Sources/TaskTime.swift` | Task times and the reminder card |
+| `Sources/Popup.swift` | The cards that slide in |
+| `Sources/Swipe.swift` | Swipe gestures |
+| `Sources/FocusTimer.swift` | The timer |
+| `Sources/Store.swift` | Saving and progress |
+
+Run `./test.sh` to check swiping, timing, reminders and saving. It uses temporary data, so your own list isn't touched.
+
+If you find a mistake in a dhikr or its source, please open an issue.

@@ -7,41 +7,92 @@ extension Color {
     }
 }
 
-/// Tokens copied from dibaw.com's light theme.
+extension Color {
+    /// Picks a colour from the window's own light or dark appearance.
+    init(light: Color, dark: Color) {
+        let l = NSColor(light), d = NSColor(dark)
+        self.init(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? d : l })
+    }
+}
+
+enum Look: String, CaseIterable {
+    case light, dark, auto
+    var name: String { switch self { case .light: "Light"; case .dark: "Dark"; case .auto: "Match this Mac" } }
+    /// Nil lets the window follow the system.
+    var appearance: NSAppearance? {
+        switch self {
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        case .auto: nil
+        }
+    }
+}
+
+/// Tokens copied from dibaw.com's light and dark themes.
 enum Theme {
-    static let background = Color(hex: 0xF5F8F5)
-    static let card = Color.white
-    static let ink = Color(hex: 0x0B1F16)
-    static let muted = Color(hex: 0x51635A)
-    static let secondary = Color(hex: 0xE9EFEA)
-    static let hairline = Color(hex: 0x0B1F16, 0.10)
+    static let background = Color(light: Color(hex: 0xF5F8F5), dark: Color(hex: 0x060807))
+    static let card = Color(light: .white, dark: Color(hex: 0x0D0F10))
+    static let ink = Color(light: Color(hex: 0x0B1F16), dark: Color(hex: 0xF2F4F2))
+    static let muted = Color(light: Color(hex: 0x51635A), dark: Color(hex: 0x9AA39C))
+    static let secondary = Color(light: Color(hex: 0xE9EFEA), dark: Color(hex: 0x17191A))
+    static let hairline = Color(light: Color(hex: 0x0B1F16, 0.10), dark: Color(hex: 0xFFFFFF, 0.09))
     static let lime = Color(hex: 0xC6F24E)
     static let onLime = Color(hex: 0x0B2010)
     static let green = Color(hex: 0x5FB87A)
-    static let leaf = Color(hex: 0x3A7411)
-    static let red = Color(hex: 0xC62A2F)
+    /// Accent text and icons: the site uses deep green on light and lime itself on dark.
+    static let leaf = Color(light: Color(hex: 0x3A7411), dark: Color(hex: 0xC6F24E))
+    static let red = Color(light: Color(hex: 0xC62A2F), dark: Color(hex: 0xE5484D))
+
+    // Surfaces that sit on the gradient.
+    static let glass = Color(light: Color(hex: 0xFFFFFF, 0.70), dark: Color(hex: 0xFFFFFF, 0.14))
+    static let track = Color(light: Color(hex: 0xFFFFFF, 0.45), dark: Color(hex: 0xFFFFFF, 0.08))
+    static let thumb = Color(light: .white, dark: Color(hex: 0xFFFFFF, 0.20))
+    static let emptyTile = Color(light: Color(hex: 0xFFFFFF, 0.62), dark: Color(hex: 0xFFFFFF, 0.12))
+    /// Muted text loses contrast over the bright part of the dark gradient, so it is lighter there.
+    static let mutedOnMesh = Color(light: Color(hex: 0x51635A), dark: Color(hex: 0xFFFFFF, 0.74))
+    /// Drawn on top of lime, so it stays dark in both themes.
+    static let ringOnLime = Color(light: Color(hex: 0x3A7411), dark: Color(hex: 0x0F7A45))
+    static let toast = Color(light: Color(hex: 0x0B1F16), dark: Color(hex: 0x1A1D1E))
+    static let shadow = Color(light: Color(hex: 0x0B1F16), dark: .black)
 
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.78)
     static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.86)
 }
 
-/// The hero gradient: lime from the left, emerald from the bottom right.
+/// The site's hero gradient, in both themes.
 struct MeshBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width, h = g.size.height
             ZStack {
-                LinearGradient(colors: [Color(hex: 0xF3FAF4), Color(hex: 0xE1F3E6)], startPoint: .top, endPoint: .bottom)
-                Ellipse()
-                    .fill(EllipticalGradient(colors: [Color(hex: 0x2EBE7A, 0.50), Color(hex: 0x60D096, 0.26), Color(hex: 0x60D096, 0)]))
-                    .frame(width: w * 1.7, height: h * 1.8)
-                    .position(x: w, y: h * 0.9)
-                Ellipse()
-                    .fill(EllipticalGradient(colors: [Color(hex: 0xC6F24E, 0.42), Color(hex: 0xC6F24E, 0)]))
-                    .frame(width: w * 1.0, height: h * 1.2)
-                    .position(x: w * 0.02, y: h * 0.6)
+                if scheme == .dark { dark(g.size) } else { light(g.size) }
             }
         }
+    }
+
+    @ViewBuilder private func light(_ s: CGSize) -> some View {
+        LinearGradient(colors: [Color(hex: 0xF3FAF4), Color(hex: 0xE1F3E6)], startPoint: .top, endPoint: .bottom)
+        glow(s, 1, 0.9, 0.85, 0.9, [(0x2EBE7A, 0.50, 0), (0x60D096, 0.26, 0.5), (0x60D096, 0, 1)])
+        glow(s, 0.02, 0.6, 0.5, 0.6, [(0xC6F24E, 0.42, 0), (0xC6F24E, 0, 1)])
+    }
+
+    @ViewBuilder private func dark(_ s: CGSize) -> some View {
+        LinearGradient(colors: [Color(hex: 0x001620), Color(hex: 0x011313)], startPoint: .top, endPoint: .bottom)
+        glow(s, 0.86, 0.55, 1.28, 2.18, [(0x047549, 0.87, 0), (0x03603C, 0.68, 0.14), (0x02482D, 0.48, 0.28), (0x01311E, 0.29, 0.44),
+                                         (0x011C11, 0.14, 0.60), (0x000E08, 0.04, 0.76), (0x000000, 0, 0.90)])
+        glow(s, 1, 0.88, 1.11, 1.09, [(0x07B773, 0.98, 0), (0x05965E, 0.76, 0.14), (0x047247, 0.54, 0.28), (0x024D30, 0.33, 0.44),
+                                      (0x012C1B, 0.16, 0.60), (0x00160D, 0.05, 0.76), (0x000000, 0, 0.90)])
+        glow(s, 0.02, 0.68, 0.26, 0.32, [(0x034D30, 0.97, 0), (0x023F27, 0.76, 0.14), (0x01301E, 0.53, 0.28), (0x012014, 0.33, 0.44),
+                                         (0x00120B, 0.16, 0.60), (0x000905, 0.05, 0.76), (0x000000, 0, 0.90)])
+    }
+
+    /// One CSS-style radial gradient: centre and radii as fractions, then (colour, opacity, stop).
+    private func glow(_ s: CGSize, _ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ stops: [(UInt32, Double, CGFloat)]) -> some View {
+        Ellipse()
+            .fill(EllipticalGradient(stops: stops.map { .init(color: Color(hex: $0.0, $0.1), location: $0.2) }))
+            .frame(width: s.width * rx * 2, height: s.height * ry * 2)
+            .position(x: s.width * cx, y: s.height * cy)
     }
 }
 

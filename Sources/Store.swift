@@ -28,6 +28,8 @@ struct Saved: Codable {
     var sound = true
     var pinned = false
     var preset = 25
+    // Optional, so files saved before it existed still open.
+    var look: String?
 }
 
 @MainActor
@@ -69,6 +71,8 @@ final class Store: ObservableObject {
     }
 
     func update(_ change: (inout Saved) -> Void) { change(&saved); save() }
+
+    var look: Look { saved.look.flatMap(Look.init) ?? .light }
 
     // MARK: Tasks
 

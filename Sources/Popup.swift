@@ -37,7 +37,6 @@ struct PopupView: View {
                 }
         )
         .padding(24)
-        .environment(\.colorScheme, .light)
     }
 
     private var dhikrCard: some View {
@@ -54,7 +53,7 @@ struct PopupView: View {
                 HStack(alignment: .center, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
                         DhikrText(dhikr: model.current, size: 21).fixedSize(horizontal: false, vertical: true)
-                        Text(model.current.source).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        Text(model.current.source).font(.system(size: 11)).foregroundStyle(Theme.mutedOnMesh)
                     }
                     Spacer(minLength: 0)
                     DhikrCounter()
@@ -75,7 +74,7 @@ struct PopupSurface: ViewModifier {
             .background(MeshBackground())
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.hairline))
-            .shadow(color: Theme.ink.opacity(0.22), radius: 16, y: 8)
+            .shadow(color: Theme.shadow.opacity(0.22), radius: 16, y: 8)
     }
 }
 
@@ -84,6 +83,7 @@ final class PopupController {
     enum TaskAction { case start, later, done }
     var onTask: (TaskAction, UUID) -> Void = { _, _ in }
 
+    var look: () -> Look = { .light }
     let state = PopupState()
     private let model: DhikrModel
     private var panel: NSPanel?
@@ -114,6 +114,7 @@ final class PopupController {
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        p.appearance = look().appearance
         p.contentView = host
         if let area = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
             p.setFrameOrigin(NSPoint(x: area.maxX - size.width + 8, y: area.maxY - size.height + 10))

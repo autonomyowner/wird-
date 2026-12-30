@@ -21,7 +21,7 @@ struct Tiles: View {
     private func tile(_ i: Int, _ side: CGFloat) -> some View {
         let fill = min(1, max(0, progress * 4 - Double(i)))
         let shape = RoundedRectangle(cornerRadius: side * 0.28, style: .continuous)
-        return shape.fill(.white.opacity(0.62))
+        return shape.fill(Theme.emptyTile)
             .overlay(alignment: .bottom) { Rectangle().fill(colors[i]).frame(height: side * fill) }
             .clipShape(shape)
             .frame(width: side, height: side)
@@ -58,7 +58,6 @@ struct RootView: View {
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Theme.hairline))
         .foregroundStyle(Theme.ink)
-        .environment(\.colorScheme, .light)
     }
 }
 
@@ -67,6 +66,7 @@ struct RootView: View {
 struct Header: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 8) {
@@ -76,6 +76,13 @@ struct Header: View {
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
             }
             Spacer()
+            Button { ui.setLook(scheme == .dark ? .light : .dark) } label: {
+                icon(scheme == .dark ? "sun.max" : "moon", on: false)
+            }
+            .buttonStyle(PressStyle())
+            .help(scheme == .dark ? "Switch to light mode" : "Switch to dark mode")
+            .accessibilityLabel(scheme == .dark ? "Switch to light mode" : "Switch to dark mode")
+
             Button { store.update { $0.pinned.toggle() } } label: {
                 icon(store.saved.pinned ? "pin.fill" : "pin", on: store.saved.pinned)
             }
@@ -89,6 +96,9 @@ struct Header: View {
                     Text("Every hour").tag(60)
                     Text("Every 2 hours").tag(120)
                     Text("Off").tag(0)
+                }
+                Picker("Appearance", selection: Binding(get: { store.look }, set: { ui.setLook($0) })) {
+                    ForEach(Look.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 Button("Show a dhikr now") { ui.showDhikr() }
                 Toggle("Sound when a session ends", isOn: Binding(get: { store.saved.sound }, set: { v in store.update { $0.sound = v } }))
@@ -131,7 +141,7 @@ struct TimerCard: View {
                         .animation(Theme.snappy, value: Int(timer.display))
                     Text(caption)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.muted)
+                        .foregroundStyle(Theme.mutedOnMesh)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -172,7 +182,7 @@ struct TimerCard: View {
                     Text("Finish")
                         .font(.system(size: 13, weight: .semibold))
                         .padding(.horizontal, 18).frame(height: 34)
-                        .background(Capsule().fill(.white.opacity(0.7)))
+                        .background(Capsule().fill(Theme.glass))
                 }
                 .buttonStyle(PressStyle())
                 Spacer(minLength: 0)
@@ -196,11 +206,11 @@ struct PresetPicker: View {
                 Button { withAnimation(Theme.spring) { timer.setPreset(m) } } label: {
                     Group { if m == 0 { Image(systemName: "infinity") } else { Text("\(m)") } }
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(timer.preset == m ? Theme.ink : Theme.muted)
+                        .foregroundStyle(timer.preset == m ? Theme.ink : Theme.mutedOnMesh)
                         .frame(width: 40, height: 28)
                         .background {
                             if timer.preset == m {
-                                Capsule().fill(.white).shadow(color: Theme.ink.opacity(0.12), radius: 3, y: 1)
+                                Capsule().fill(Theme.thumb).shadow(color: Theme.shadow.opacity(0.12), radius: 3, y: 1)
                                     .matchedGeometryEffect(id: "thumb", in: ns)
                             }
                         }
@@ -210,7 +220,7 @@ struct PresetPicker: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(.white.opacity(0.45)))
+        .background(Capsule().fill(Theme.track))
     }
 }
 
@@ -236,7 +246,7 @@ struct DhikrCounter: View {
             Circle().fill(Theme.lime.opacity(model.count == 0 ? 0.28 : 1))
             if let t = model.current.target {
                 Circle().inset(by: 1.5).trim(from: 0, to: Double(model.count) / Double(t))
-                    .stroke(Theme.leaf, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(Theme.ringOnLime, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
             if model.count == 0 {
@@ -348,8 +358,9 @@ struct UndoToast: View {
         }
         .font(.system(size: 13, weight: .semibold))
         .padding(.horizontal, 18).frame(height: 38)
-        .background(Capsule().fill(Theme.ink))
-        .shadow(color: Theme.ink.opacity(0.25), radius: 10, y: 4)
+        .background(Capsule(style: .circular).fill(Theme.toast))
+        .overlay(Capsule(style: .circular).strokeBorder(Theme.hairline))
+        .shadow(color: Theme.shadow.opacity(0.25), radius: 10, y: 4)
     }
 }
 
@@ -532,7 +543,7 @@ struct TawakkulCard: View {
                     .font(.system(size: 14, weight: .bold)).foregroundStyle(said ? Theme.onLime : Theme.leaf)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(said ? Theme.lime : .white.opacity(0.7)))
+                    .background(Circle().fill(said ? Theme.lime : Theme.glass))
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .background(MeshBackground())

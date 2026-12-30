@@ -75,7 +75,6 @@ struct TimeEditor: View {
         .frame(width: 272)
         .foregroundStyle(Theme.ink)
         .background(Theme.card)
-        .environment(\.colorScheme, .light)
     }
 
     /// The next half hour that is at least 15 minutes away.
@@ -104,7 +103,7 @@ struct SoftSwitch: ToggleStyle {
                 Capsule().fill(configuration.isOn ? Theme.green : Theme.ink.opacity(0.15))
                     .frame(width: 44, height: 26)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                        Circle().fill(.white).padding(2.5).shadow(color: Theme.ink.opacity(0.2), radius: 2, y: 1)
+                        Circle().fill(.white).padding(2.5).shadow(color: Theme.shadow.opacity(0.2), radius: 2, y: 1)
                     }
             }
             .contentShape(Rectangle())
@@ -128,7 +127,7 @@ struct TaskReminder: View {
                 Text(task.title).font(.system(size: 17, weight: .semibold)).lineLimit(3)
                     .multilineTextAlignment(task.title.isArabic ? .trailing : .leading)
                     .frame(maxWidth: .infinity, alignment: task.title.isArabic ? .trailing : .leading)
-                Text(detail).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(detail).font(.system(size: 13)).foregroundStyle(Theme.mutedOnMesh)
                     .frame(maxWidth: .infinity, alignment: task.title.isArabic ? .trailing : .leading)
             }
             HStack(spacing: 8) {
@@ -148,7 +147,7 @@ struct TaskReminder: View {
     private func quiet(_ t: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
             Text(t).font(.system(size: 13, weight: .semibold)).padding(.horizontal, 14).frame(height: 34)
-                .background(Capsule().fill(.white.opacity(0.7)))
+                .background(Capsule().fill(Theme.glass))
         }
         .buttonStyle(PressStyle())
     }

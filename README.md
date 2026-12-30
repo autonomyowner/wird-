@@ -2,7 +2,7 @@
 
 A small Mac app that keeps your tasks, your focus time and your adhkar in one window.
 
-<img src="docs/wird.png" width="364" alt="The Wird window: a focus timer, a dhikr card and a task list">
+<img src="docs/wird.png" width="364" alt="The Wird window in light mode: a focus timer, a dhikr card and a task list"> <img src="docs/wird-dark.png" width="364" alt="The same window in dark mode">
 
 ## What it does
 
@@ -12,6 +12,7 @@ A small Mac app that keeps your tasks, your focus time and your adhkar in one wi
 - **Adhkar.** A card in Arabic that you tap to count. One also slides in every 30 minutes, hour or two hours, or never. Morning and evening adhkar only show at their times.
 - **Tawakkul.** When you go to add a task, حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ appears first.
 - **Your year.** A strip at the bottom shows your focus hours for each month, starting with 2027.
+- **Light and dark.** Switch with the sun or moon button, or have it match your Mac from the ··· menu.
 
 Everything is saved on your Mac, in `~/Library/Application Support/Wird`. There's no account, and the app never goes online.
 

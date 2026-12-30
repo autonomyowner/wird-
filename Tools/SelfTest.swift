@@ -89,6 +89,58 @@ enum SelfTest {
         app.popup.dismiss()
     }
 
+    /// Brightness of one spot in the window, from 0 to 1.
+    static func brightness(_ w: NSWindow, _ x: CGFloat, _ y: CGFloat) -> CGFloat {
+        guard let v = w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return -1 }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        let s = CGFloat(rep.pixelsWide) / v.bounds.width
+        return rep.colorAt(x: Int(x * s), y: Int(y * s))?.usingColorSpace(.sRGB)?.brightnessComponent ?? -1
+    }
+
+    static func testDark(_ app: AppDelegate) async {
+        let store = app.store, w = app.window!
+        check(store.look == .light && brightness(w, 6, 345) > 0.9, "opens in light mode by default")
+        app.ui.setLook(.dark)
+        await wait(0.6)
+        check(brightness(w, 6, 345) < 0.1, "dark mode turns the window dark")
+        check(Store().look == .dark, "dark mode is remembered")
+        let id = store.visible[0].id
+        app.timer.start(task: id)
+        app.timer.tick(now: Date().addingTimeInterval(16 * 60))
+        app.dhikr.say()
+        await wait(0.6)
+        shot(w, "20-dark")
+        app.timer.finish()
+        app.ui.focusRequest += 1
+        await wait(0.6)
+        shot(w, "21-dark-adding")
+        w.makeFirstResponder(nil)
+        store.delete(id)
+        await wait(0.6)
+        shot(w, "22-dark-undo")
+        store.undoDelete()
+        app.popup.show()
+        await wait(0.8)
+        shot(app.popup.window, "23-dark-popup")
+        app.popup.show(task: store.visible[0])
+        await wait(0.8)
+        shot(app.popup.window, "24-dark-reminder")
+        app.popup.dismiss()
+        let e = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+        e.isReleasedWhenClosed = false
+        e.appearance = Look.dark.appearance
+        let host = NSHostingView(rootView: TimeEditor(time: .constant(TaskTime(planned: 45, due: Date().addingTimeInterval(3600)))))
+        e.setContentSize(host.fittingSize)
+        e.contentView = host
+        e.orderFront(nil)
+        await wait(0.4)
+        shot(e, "25-dark-editor")
+        e.close()
+        app.ui.setLook(.light)
+        await wait(0.6)
+        check(brightness(w, 6, 345) > 0.9, "light mode comes back")
+    }
+
     static func run(_ app: AppDelegate) {
         Task { @MainActor in
             app.window.ignoresMouseEvents = true // the real pointer must not steer the test
@@ -185,6 +237,7 @@ enum SelfTest {
             check(again.saved.tasks == store.saved.tasks && again.saved.days == store.saved.days, "everything survives a restart")
             check(DhikrModel.pool(hour: 7).contains { $0.when == .morning } && !DhikrModel.pool(hour: 7).contains { $0.when == .evening }
                   && !DhikrModel.pool(hour: 13).contains { $0.when != .any }, "morning and evening adhkar stay in their time")
+            await testDark(app)
             for d in adhkar {
                 let h = NSHostingView(rootView: DhikrText(dhikr: d, size: 19 * 0.7).frame(width: 240)).fittingSize.height
                 check(h <= 62, "fits the card (\(Int(h))pt): \(d.source)")

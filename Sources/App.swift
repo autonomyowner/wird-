@@ -10,6 +10,7 @@ final class UIState: ObservableObject {
     @Published var composing = false
     var hide: () -> Void = {}
     var showDhikr: () -> Void = {}
+    var setLook: (Look) -> Void = { _ in }
     var setReminder: (Int) -> Void = { _ in }
     var complete: (UUID) -> Void = { _ in }
     var setTime: (UUID, TaskTime) -> Void = { _, _ in }
@@ -82,6 +83,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         ui.hide = { [unowned self] in hide() }
+        popup.look = { [unowned self] in store.look }
+        ui.setLook = { [unowned self] look in
+            // Cross-fade, so the whole window changes softly instead of flashing.
+            let fade = CATransition()
+            fade.type = .fade
+            fade.duration = 0.35
+            window.contentView?.layer?.add(fade, forKey: "look")
+            store.update { $0.look = look.rawValue }
+            window.appearance = look.appearance
+            popup.window?.appearance = look.appearance
+        }
         ui.showDhikr = { [unowned self] in popup.show() }
         ui.setReminder = { [unowned self] m in store.update { $0.reminderMinutes = m }; scheduleDhikr() }
         timer.onComplete = { [unowned self] minutes in
@@ -142,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
         window.title = "Wird"
-        window.appearance = NSAppearance(named: .aqua)
+        window.appearance = store.look.appearance
         window.onCancel = { [weak self] in self?.hide() }
         window.contentView = NSHostingView(rootView: RootView()
             .environmentObject(store).environmentObject(timer).environmentObject(dhikr)

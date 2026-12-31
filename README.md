@@ -11,7 +11,7 @@ A small Mac app that keeps your tasks, your focus time and your adhkar in one wi
 - **Times and reminders.** Give a task a length, a time of day, or both. When it's due, it slides in at the corner with Start, Done and In 10 min.
 - **Adhkar.** A card in Arabic that you tap to count. One also slides in every 30 minutes, hour or two hours, or never. Morning and evening adhkar only show at their times.
 - **Tawakkul.** When you go to add a task, حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ appears first.
-- **Floating counter.** A small أَسْتَغْفِرُ اللَّهَ counter that stays above your other apps. Turn it on from the ··· menu, click it to count and drag it anywhere. It shows all the dhikr you've said today.
+- **Floating counter.** A small أَسْتَغْفِرُ اللَّهَ counter that stays above your other apps. Turn it on from the ··· menu, click it to count and drag it anywhere. It shows all the dhikr you've said today. From maghrib on Thursday until maghrib on Friday it becomes اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ. Maghrib is worked out offline for the main city of your time zone, so it can be some minutes off elsewhere.
 - **Dhikr history.** Click the year at the bottom and a square for every day drops down, coloured by how much dhikr you said. Point at one to see its count.
 - **Your year.** A strip at the bottom shows your focus hours for each month, starting with 2027.
 - **Widgets.** Tasks and timer in three sizes, and an hourly dhikr in two. Tick off a task, start it or count a dhikr right from the widget.
@@ -23,6 +23,21 @@ Everything is saved on your Mac, in `~/Library/Application Support/Wird`. There'
 
 ## Install
 
+**[Download Wird for Mac](https://github.com/autonomyowner/wird-/releases/latest/download/Wird.dmg)**
+
+It works on Apple silicon and Intel Macs with macOS 14 or later. Open the file and drag Wird into Applications.
+
+Wird isn't notarized by Apple yet, so macOS blocks it the first time you open it. To allow it:
+
+- **macOS 15 or later:** try to open Wird and close the message. Then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+- **macOS 14:** right-click Wird in Applications, choose **Open**, then **Open** again.
+
+You only do this once per download. Wird doesn't update itself, so come back here for new versions.
+
+Reminders only appear while Wird is open. To add a widget, open Wird once, right-click the desktop, choose **Edit Widgets** and search for Wird.
+
+### Build it yourself
+
 You need macOS 14 or later and Xcode.
 
 ```sh
@@ -32,9 +47,7 @@ cd wird-
 open Wird.app
 ```
 
-To keep it, drag `Wird.app` into Applications. Reminders only appear while Wird is open.
-
-To add a widget, open Wird once, right-click the desktop, choose **Edit Widgets** and search for Wird.
+To keep it, drag `Wird.app` into Applications. To make the download, run `./release.sh`.
 
 ## Shortcuts
 
@@ -58,6 +71,7 @@ It's written in Swift and SwiftUI with no other dependencies.
 | `Sources/TimeEditor.swift` | The time picker and the reminder card |
 | `Sources/Popup.swift` | The cards that slide in |
 | `Sources/Counter.swift` | The floating counter |
+| `Sources/Friday.swift` | When Friday starts and ends |
 | `Sources/Swipe.swift` | Swipe gestures |
 | `Sources/FocusTimer.swift` | The timer |
 | `Sources/Store.swift` | Saving and progress |

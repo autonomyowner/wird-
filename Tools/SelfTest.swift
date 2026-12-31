@@ -302,6 +302,13 @@ enum SelfTest {
                 await wait(0.4)
                 shot(c, "43-counter-big-\(look.rawValue)")
                 store.update { $0.days[Day.key(Date())]?.dhikr = n + 6; $0.plainDigits = false }
+                store.refreshCounter(now: fridayMorning)
+                check(store.counterDhikr == salawat, "\(name) the counter shows salawat on Friday")
+                await wait(0.5)
+                shot(c, "44-counter-friday-\(look.rawValue)")
+                store.refreshCounter(now: fridayMorning.addingTimeInterval(86400))
+                check(store.counterDhikr == istighfar, "\(name) the counter goes back to istighfar")
+                store.refreshCounter()
                 check(Store().saved.counter == true && Store().todayLog.dhikr == n + 6, "\(name) the counter and its count are remembered")
                 app.ui.toggleCounter()
                 await expect(!c.isVisible, "\(name) the counter can be hidden")
@@ -319,6 +326,30 @@ enum SelfTest {
             await expect(store.look == other, "\(name) theme button switches")
             await wait(0.3)
         }
+    }
+
+    private static let fridayMorning = Day.calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 10))!
+
+    static func testFriday() {
+        // Expected sunsets, as minutes after midnight on the clock there.
+        let sunsets: [(String, Int, Int, Int, Int)] = [("Africa/Algiers", 2026, 12, 31, 17 * 60 + 40), ("Asia/Riyadh", 2027, 6, 21, 18 * 60 + 45),
+                                                       ("Europe/London", 2027, 6, 21, 21 * 60 + 21), ("America/New_York", 2026, 12, 31, 16 * 60 + 39)]
+        for (id, y, mo, d, expected) in sunsets {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: id)!
+            let day = cal.date(from: DateComponents(year: y, month: mo, day: d, hour: 1))!
+            let t = cal.dateComponents([.day, .hour, .minute], from: Friday.maghrib(on: day, zone: cal.timeZone))
+            check(t.day == d && abs(t.hour! * 60 + t.minute! - expected) <= 3, "maghrib in \(id) is \(t.hour!):\(t.minute!)")
+        }
+        let zone = TimeZone(identifier: "Africa/Algiers")!
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zone
+        func at(_ d: Int, _ h: Int, _ m: Int = 0) -> Bool {
+            Friday.contains(cal.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h, minute: m))!, zone: zone)
+        }
+        // 31 December 2026 is a Thursday, and day 32 is Friday 1 January.
+        check(!at(30, 20) && !at(31, 12) && !at(31, 17, 30) && at(31, 17, 50), "Friday starts at maghrib on Thursday")
+        check(at(31, 23, 59) && at(32, 0) && at(32, 13) && at(32, 17, 30) && !at(32, 17, 50) && !at(33, 12), "Friday ends at its own maghrib")
     }
 
     static func testHistory(_ app: AppDelegate) async {
@@ -459,6 +490,7 @@ enum SelfTest {
             check(again.saved.tasks == store.saved.tasks && again.saved.days == store.saved.days, "everything survives a restart")
             check(Dhikr.pool(hour: 7).contains { $0.when == .morning } && !Dhikr.pool(hour: 7).contains { $0.when == .evening }
                   && !Dhikr.pool(hour: 13).contains { $0.when != .any }, "morning and evening adhkar stay in their time")
+            testFriday()
             await testDark(app)
             await testWidgets(app)
             await testHistory(app)

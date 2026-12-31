@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A small istighfar counter that floats above every app. Click to count, drag to move. It never takes
+/// A small istighfar counter, or salawat on Friday, that floats above every app. Click to count, drag to move. It never takes
 /// keyboard focus, so you can keep typing where you were.
 struct CounterView: View {
     static let size = CGSize(width: 218, height: 56)
@@ -11,6 +11,7 @@ struct CounterView: View {
 
     var body: some View {
         let count = store.saved.number(store.todayLog.dhikr)
+        let dhikr = store.counterDhikr, long = dhikr == salawat
         ZStack {
             HStack(spacing: 8) {
                 Text(count)
@@ -23,7 +24,9 @@ struct CounterView: View {
                     .background(Capsule().fill(Theme.lime))
                     .scaleEffect(pressed ? 0.93 : 1)
                 Spacer(minLength: 0)
-                DhikrText(dhikr: istighfar, size: 19).lineLimit(1).padding(.trailing, 12)
+                DhikrText(dhikr: dhikr, size: long ? 14 : 19).lineLimit(long ? 2 : 1).padding(.trailing, long ? 8 : 12)
+                    .environment(\.layoutDirection, .rightToLeft)
+                    .id(dhikr.text).transition(.opacity)
             }
             .padding(8)
             .allowsHitTesting(false)
@@ -31,7 +34,7 @@ struct CounterView: View {
                 withAnimation(Theme.snappy) { store.addDhikr() }
             }
             .accessibilityElement()
-            .accessibilityLabel("\(istighfar.text), \(count) dhikr today")
+            .accessibilityLabel("\(dhikr.text), \(count) dhikr today")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { store.addDhikr() }
             .help("Click to count. Drag to move.")

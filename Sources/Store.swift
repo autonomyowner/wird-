@@ -5,6 +5,8 @@ import WidgetKit
 final class Store: ObservableObject {
     @Published private(set) var saved = Saved()
     @Published private(set) var today = Date()
+    /// Changes at maghrib on Thursday and again at maghrib on Friday.
+    @Published private(set) var counterDhikr = Friday.counterDhikr(at: Date())
     @Published private(set) var removed: (task: TaskItem, index: Int)?
 
     private let file: URL
@@ -162,6 +164,11 @@ final class Store: ObservableObject {
         }
     }
     var yearDone: Int { saved.days.filter { $0.key.hasPrefix("\(year)-") }.reduce(0) { $0 + $1.value.done } }
+
+    func refreshCounter(now: Date = Date()) {
+        let d = Friday.counterDhikr(at: now)
+        if d != counterDhikr { withAnimation(Theme.spring) { counterDhikr = d } }
+    }
 
     func refreshDay() {
         if !Self.calendar.isDate(today, inSameDayAs: Date()) { withAnimation(Theme.spring) { today = Date() } }

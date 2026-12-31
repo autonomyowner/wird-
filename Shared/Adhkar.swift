@@ -12,8 +12,11 @@ struct Dhikr: Equatable {
 /// Shown whenever a new task is about to be added.
 let tawakkul = Dhikr(text: "حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ", source: "التوبة ١٢٩")
 
-/// The one on the floating counter.
+/// The one on the floating counter, except on Friday.
 let istighfar = Dhikr(text: "أَسْتَغْفِرُ اللَّهَ", source: "رواه مسلم")
+
+/// Takes over the floating counter from maghrib on Thursday until maghrib on Friday.
+let salawat = Dhikr(text: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", source: "الصلاة على النبي ﷺ")
 
 /// To add your own, add a line here and rebuild.
 let adhkar: [Dhikr] = [
@@ -25,7 +28,7 @@ let adhkar: [Dhikr] = [
     Dhikr(text: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", source: "رواه البخاري"),
     istighfar,
     Dhikr(text: "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ", source: "رواه الترمذي"),
-    Dhikr(text: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", source: "الصلاة على النبي ﷺ"),
+    salawat,
     tawakkul,
     Dhikr(text: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", source: "طه ٢٥–٢٦"),
     Dhikr(text: "رَبِّ زِدْنِي عِلْمًا", source: "طه ١١٤"),

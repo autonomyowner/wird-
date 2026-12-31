@@ -192,6 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func chores(now: Date = Date()) {
         store.refreshDay()
+        store.refreshCounter(now: now)
         takeWidgetActions()
         if timer.phase == .running { store.save() }
         // One card at a time: anything else that's due waits for the next round.
